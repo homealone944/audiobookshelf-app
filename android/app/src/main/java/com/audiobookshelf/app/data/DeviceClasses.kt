@@ -182,11 +182,24 @@ data class DeviceSettings(
         var streamingBackBufferTime: Int = 300,
         // Volume boost by audio connection (dB, 0 = off). Connections: "bt:<device name>", "wired", "speaker".
         // A connection not in volumeBoostByConnection uses volumeBoostDefaultDb. knownAudioConnections lists every
-        // connection seen, for the settings page. Defaults let Jackson fill these in for older saved settings.
-        var volumeBoostDefaultDb: Float = 0f,
-        var volumeBoostByConnection: MutableMap<String, Float> = mutableMapOf(),
-        var knownAudioConnections: MutableList<String> = mutableListOf()
+        // connection seen, for the settings page. Nullable: settings saved before these existed load them as null
+        // (the saved data bypasses Kotlin defaults), so read them through the non-null getters below.
+        var volumeBoostDefaultDb: Float? = 0f,
+        var volumeBoostByConnection: MutableMap<String, Float>? = mutableMapOf(),
+        var knownAudioConnections: MutableList<String>? = mutableListOf()
 ) {
+  @get:JsonIgnore
+  val boostDefaultDb: Float
+    get() = volumeBoostDefaultDb ?: 0f
+
+  @get:JsonIgnore
+  val boostByConnection: MutableMap<String, Float>
+    get() = volumeBoostByConnection ?: mutableMapOf<String, Float>().also { volumeBoostByConnection = it }
+
+  @get:JsonIgnore
+  val audioConnections: MutableList<String>
+    get() = knownAudioConnections ?: mutableListOf<String>().also { knownAudioConnections = it }
+
   companion object {
     // Static method to get default device settings
     fun default(): DeviceSettings {

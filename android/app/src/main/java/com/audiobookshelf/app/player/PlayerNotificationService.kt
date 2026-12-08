@@ -1537,21 +1537,21 @@ class PlayerNotificationService : MediaBrowserServiceCompat() {
   fun refreshVolumeBoost() {
     val connection = detectAudioConnection()
     val settings = deviceSettings
-    if (!settings.knownAudioConnections.contains(connection)) {
-      settings.knownAudioConnections.add(connection)
+    if (!settings.audioConnections.contains(connection)) {
+      settings.audioConnections.add(connection)
       DeviceManager.deviceData.deviceSettings = settings
       DeviceManager.dbManager.saveDeviceData(DeviceManager.deviceData)
     }
     if (connection != audioConnection) Log.i(tag, "Audio connection: $connection")
     audioConnection = connection
-    setVolumeBoost(settings.volumeBoostByConnection[connection] ?: settings.volumeBoostDefaultDb)
+    setVolumeBoost(settings.boostByConnection[connection] ?: settings.boostDefaultDb)
   }
 
   /** Set the boost for the connection in use (null: use the default again). */
   fun setVolumeBoostForCurrentConnection(gainDb: Float?) {
     val settings = deviceSettings
-    if (gainDb == null) settings.volumeBoostByConnection.remove(audioConnection)
-    else settings.volumeBoostByConnection[audioConnection] = gainDb.coerceIn(0f, 15f)
+    if (gainDb == null) settings.boostByConnection.remove(audioConnection)
+    else settings.boostByConnection[audioConnection] = gainDb.coerceIn(0f, 15f)
     DeviceManager.deviceData.deviceSettings = settings
     DeviceManager.dbManager.saveDeviceData(DeviceManager.deviceData)
     refreshVolumeBoost()

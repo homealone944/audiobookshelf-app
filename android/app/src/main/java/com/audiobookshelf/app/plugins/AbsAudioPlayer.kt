@@ -437,9 +437,9 @@ class AbsAudioPlayer : Plugin() {
     val connection = if (::playerNotificationService.isInitialized) playerNotificationService.audioConnection else "speaker"
     val ret = JSObject()
     ret.put("connection", connection)
-    ret.put("defaultDb", settings.volumeBoostDefaultDb.toDouble())
-    settings.volumeBoostByConnection[connection]?.let { ret.put("ownDb", it.toDouble()) }
-    ret.put("boostDb", (settings.volumeBoostByConnection[connection] ?: settings.volumeBoostDefaultDb).toDouble())
+    ret.put("defaultDb", settings.boostDefaultDb.toDouble())
+    settings.boostByConnection[connection]?.let { ret.put("ownDb", it.toDouble()) }
+    ret.put("boostDb", (settings.boostByConnection[connection] ?: settings.boostDefaultDb).toDouble())
     return ret
   }
 
