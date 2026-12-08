@@ -50,6 +50,27 @@ class LocalStorage {
     }
   }
 
+  /** The speeds listed in the playback speed picker (edited there), or null for the built-in list. */
+  async getPlaybackRates() {
+    try {
+      const obj = (await Preferences.get({ key: 'playbackRates' })) || {}
+      const rates = obj.value ? JSON.parse(obj.value) : null
+      return Array.isArray(rates) && rates.length ? rates.filter((r) => typeof r === 'number' && r > 0) : null
+    } catch (error) {
+      console.error('[LocalStorage] Failed to get playback rates', error)
+      return null
+    }
+  }
+
+  async setPlaybackRates(rates) {
+    try {
+      if (rates) await Preferences.set({ key: 'playbackRates', value: JSON.stringify(rates) })
+      else await Preferences.remove({ key: 'playbackRates' })
+    } catch (error) {
+      console.error('[LocalStorage] Failed to set playback rates', error)
+    }
+  }
+
   async getPlayerSettings() {
     try {
       const playerSettingsObj = await Preferences.get({ key: 'playerSettings' }) || {}

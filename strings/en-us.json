@@ -1,5 +1,6 @@
 {
   "ButtonAdd": "Add",
+  "ButtonAddSpeed": "Add {0}x",
   "ButtonAddNewServer": "Add New Server",
   "ButtonAllow": "Allow",
   "ButtonAuthors": "Authors",
@@ -16,6 +17,8 @@
   "ButtonCreateBookmark": "Create Bookmark",
   "ButtonCreateNewPlaylist": "Create New Playlist",
   "ButtonDelete": "Delete",
+  "ButtonDone": "Done",
+  "ButtonEditSpeeds": "Edit speeds",
   "ButtonDeleteLocalEpisode": "Delete local episode",
   "ButtonDeleteLocalFile": "Delete local file",
   "ButtonDeleteLocalItem": "Delete local item",
@@ -44,6 +47,7 @@
   "ButtonReadLess": "Read less",
   "ButtonReadMore": "Read more",
   "ButtonRemove": "Remove",
+  "ButtonResetSpeeds": "Reset list",
   "ButtonRemoveFromServer": "Remove from Server",
   "ButtonSave": "Save",
   "ButtonSaveOrder": "Save Order",
