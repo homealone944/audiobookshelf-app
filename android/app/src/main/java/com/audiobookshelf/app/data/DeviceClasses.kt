@@ -203,7 +203,7 @@ data class DeviceSettings(
               streamingUsingCellular = StreamingUsingCellularSetting.ALWAYS,
               androidAutoBrowseLimitForGrouping = 100,
               androidAutoBrowseSeriesSequenceOrder = AndroidAutoBrowseSeriesSequenceOrderSetting.ASC,
-              autoResumeAfterCarDisconnect = true
+              autoResumeAfterCarDisconnect = false
       )
     }
   }

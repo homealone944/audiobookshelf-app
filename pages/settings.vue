@@ -231,7 +231,7 @@ export default {
         streamingUsingCellular: 'ALWAYS',
         androidAutoBrowseLimitForGrouping: 100,
         androidAutoBrowseSeriesSequenceOrder: 'ASC',
-        autoResumeAfterCarDisconnect: true
+        autoResumeAfterCarDisconnect: false
       },
       theme: 'dark',
       lockCurrentOrientation: false,

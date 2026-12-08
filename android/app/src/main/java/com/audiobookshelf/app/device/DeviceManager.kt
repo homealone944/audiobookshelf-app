@@ -90,7 +90,7 @@ object DeviceManager {
               AndroidAutoBrowseSeriesSequenceOrderSetting.ASC
     }
     if (deviceData.deviceSettings?.autoResumeAfterCarDisconnect == null) {
-      deviceData.deviceSettings?.autoResumeAfterCarDisconnect = true
+      deviceData.deviceSettings?.autoResumeAfterCarDisconnect = false
     }
   }
 
