@@ -2,10 +2,7 @@ package com.audiobookshelf.app.data
 
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.ImageDecoder
 import android.net.Uri
-import android.os.Build
-import android.provider.MediaStore
 import android.support.v4.media.MediaMetadataCompat
 import android.util.Log
 import androidx.core.content.FileProvider
@@ -273,19 +270,8 @@ class PlaybackSession(
     val coverUri = getCoverUri(ctx)
     return coroutineScope.launch {
       try {
-        val bitmap = if (localLibraryItem?.coverContentUrl != null) {
-          withContext(Dispatchers.IO) {
-            if (Build.VERSION.SDK_INT < 28) {
-              @Suppress("DEPRECATION")
-              MediaStore.Images.Media.getBitmap(ctx.contentResolver, coverUri)
-            } else {
-              val source = ImageDecoder.createSource(ctx.contentResolver, coverUri)
-              ImageDecoder.decodeBitmap(source)
-            }
-          }
-        } else {
-          resolveUriAsBitmap(ctx, coverUri)
-        }
+        // Local and server covers both go through the shared, downscaled cache (#2070)
+        val bitmap = resolveUriAsBitmap(ctx, coverUri)
         bitmap?.let {
           val bounded = limitMediaSessionCoverBitmap(it)
           val localUri = cacheMediaSessionCover(ctx, bounded)

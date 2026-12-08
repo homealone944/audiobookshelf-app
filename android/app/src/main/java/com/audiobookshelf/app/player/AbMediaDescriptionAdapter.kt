@@ -2,10 +2,7 @@ package com.audiobookshelf.app.player
 
 import android.app.PendingIntent
 import android.graphics.Bitmap
-import android.graphics.ImageDecoder
 import android.net.Uri
-import android.os.Build
-import android.provider.MediaStore
 import android.support.v4.media.MediaMetadataCompat
 import android.support.v4.media.session.MediaControllerCompat
 import android.util.Log
@@ -38,7 +35,6 @@ class AbMediaDescriptionAdapter (private val controller: MediaControllerCompat, 
       ?: controller.metadata.getBitmap(MediaMetadataCompat.METADATA_KEY_ALBUM_ART)
 
     // Reuse bitmap from queue navigator (local) or PlaybackSession.resolveCoverBitmapAsync (streaming)
-    // For local cover images, bitmap is set in PlayerNotificationService TimelineQueueNavigator.getMediaDescription
     if (albumBitmap != null) {
       return albumBitmap
     }
@@ -48,19 +44,10 @@ class AbMediaDescriptionAdapter (private val controller: MediaControllerCompat, 
       // `getCurrentLargeIcon` don't cause the bitmap to be recreated.
       currentIconUri = albumArtUri
 
-      if (currentIconUri.toString().startsWith("content://")) {
-        currentBitmap = try {
-          if (Build.VERSION.SDK_INT < 28) {
-            @Suppress("DEPRECATION")
-            MediaStore.Images.Media.getBitmap(playerNotificationService.contentResolver, currentIconUri)
-          } else {
-            val source: ImageDecoder.Source = ImageDecoder.createSource(playerNotificationService.contentResolver, currentIconUri!!)
-            ImageDecoder.decodeBitmap(source)
-          }
-        } catch (e: Exception) {
-          Log.e("AbMediaDescriptionAdapter", "Failed to decode bitmap: ${e.message}")
-          null
-        }
+      // Local covers are decoded once into the shared, downscaled cache. On a cache miss,
+      // load asynchronously instead of decoding full-resolution on the calling thread.
+      currentBitmap = albumArtUri?.let { CoverBitmapCache.get(it) }
+      if (currentBitmap != null) {
         currentBitmap
       } else {
         serviceScope.launch {
