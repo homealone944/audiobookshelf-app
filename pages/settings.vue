@@ -89,6 +89,45 @@
       <span class="material-symbols text-xl ml-2" @click.stop="showInfo('enableAudioDucking')">info</span>
     </div>
 
+    <!-- Playback speeds listed in the player's speed picker -->
+    <p class="uppercase text-xs font-semibold text-fg-muted mb-2 mt-10">
+      {{ $strings.LabelPlaybackSpeeds }}
+      <span class="material-symbols text-base align-middle ml-1 normal-case" @click.stop="showInfo('playbackRates')">info</span>
+    </p>
+    <div class="flex flex-wrap items-center gap-2 py-2">
+      <div v-for="rate in playbackRates" :key="rate" class="flex items-center rounded-full border border-border pl-3 pr-1 py-1">
+        <span>{{ rate }}x</span>
+        <button class="w-6 h-6 ml-1 flex items-center justify-center text-fg-muted" :disabled="playbackRates.length <= 1" :aria-label="$strings.ButtonRemove" @click.stop="removePlaybackRate(rate)">
+          <span class="material-symbols text-base">close</span>
+        </button>
+      </div>
+    </div>
+    <div class="flex items-center py-2">
+      <ui-text-input v-model="newPlaybackRate" type="number" placeholder="2.3" style="width: 90px; max-width: 90px" />
+      <ui-btn small class="ml-2" :disabled="!canAddPlaybackRate" @click="addPlaybackRate">{{ $strings.ButtonAdd }}</ui-btn>
+      <ui-btn small class="ml-2" @click="resetPlaybackRates">{{ $strings.ButtonResetSpeeds }}</ui-btn>
+    </div>
+
+    <!-- Volume boost by audio connection -->
+    <template v-if="!isiOS">
+      <p class="uppercase text-xs font-semibold text-fg-muted mb-2 mt-10">
+        {{ $strings.LabelVolumeBoostByConnection }}
+        <span class="material-symbols text-base align-middle ml-1 normal-case" @click.stop="showInfo('volumeBoostByConnection')">info</span>
+      </p>
+      <div class="py-3 flex items-center">
+        <p class="pr-4 w-36">{{ $strings.LabelVolumeBoostDefaultAll }}</p>
+        <div @click.stop="showVolumeBoostOptions('')">
+          <ui-text-input :value="volumeBoostLabel(settings.volumeBoostDefaultDb)" readonly append-icon="expand_more" style="width: 145px; max-width: 145px" />
+        </div>
+      </div>
+      <div v-for="connection in settings.knownAudioConnections" :key="connection" class="py-3 flex items-center">
+        <p class="pr-4 w-36 break-words">{{ audioConnectionName(connection) }}</p>
+        <div @click.stop="showVolumeBoostOptions(connection)">
+          <ui-text-input :value="connectionBoostLabel(connection)" readonly append-icon="expand_more" style="width: 145px; max-width: 145px" />
+        </div>
+      </div>
+    </template>
+
     <!-- Sleep timer settings -->
     <template v-if="!isiOS">
       <p class="uppercase text-xs font-semibold text-fg-muted mb-2 mt-10">{{ $strings.HeaderSleepTimerSettings }}</p>
@@ -209,6 +248,7 @@
 <script>
 import { Dialog } from '@capacitor/dialog'
 import jumpLabelMixin from '@/mixins/jumpLabel'
+import { DEFAULT_PLAYBACK_RATES } from '@/plugins/constants'
 
 export default {
   mixins: [jumpLabelMixin],
@@ -247,8 +287,14 @@ export default {
         androidAutoBrowseLimitForGrouping: 100,
         androidAutoBrowseSeriesSequenceOrder: 'ASC',
         autoResumeAfterCarDisconnect: false,
-        streamingBackBufferTime: 300 // 5 minutes
+        streamingBackBufferTime: 300, // 5 minutes
+        volumeBoostDefaultDb: 0,
+        volumeBoostByConnection: {},
+        knownAudioConnections: []
       },
+      volumeBoostConnection: null,
+      playbackRates: [...DEFAULT_PLAYBACK_RATES],
+      newPlaybackRate: '',
       theme: 'dark',
       lockCurrentOrientation: false,
       settingInfo: {
@@ -291,6 +337,14 @@ export default {
         enableAudioDucking: {
           name: this.$strings.LabelEnableAudioDucking,
           message: this.$strings.LabelEnableAudioDuckingHelp
+        },
+        playbackRates: {
+          name: this.$strings.LabelPlaybackSpeeds,
+          message: this.$strings.LabelPlaybackSpeedsHelp
+        },
+        volumeBoostByConnection: {
+          name: this.$strings.LabelVolumeBoostByConnection,
+          message: this.$strings.LabelVolumeBoostByConnectionHelp
         },
         androidAutoBrowseLimitForGrouping: {
           name: this.$strings.LabelAndroidAutoBrowseLimitForGrouping,
@@ -466,6 +520,16 @@ export default {
       const item = this.androidAutoBrowseSeriesSequenceOrderItems.find((i) => i.value === this.settings.androidAutoBrowseSeriesSequenceOrder)
       return item?.text || 'Error'
     },
+    volumeBoostItems() {
+      const levels = [1, 2, 3, 4, 5, 6, 8, 10, 12, 15].map((db) => ({ text: `+${db} dB`, value: db }))
+      const items = [{ text: this.$strings.LabelOff, value: 0 }, ...levels]
+      if (this.volumeBoostConnection) items.unshift({ text: this.$getString('LabelUseDefaultValue', [this.volumeBoostLabel(this.settings.volumeBoostDefaultDb)]), value: 'default' })
+      return items
+    },
+    canAddPlaybackRate() {
+      const rate = Number(Number(this.newPlaybackRate).toFixed(2))
+      return this.newPlaybackRate !== '' && rate >= 0.5 && rate <= 10 && !this.playbackRates.some((r) => Math.abs(r - rate) < 0.001)
+    },
     moreMenuItems() {
       if (this.moreMenuSetting === 'shakeSensitivity') return this.shakeSensitivityItems
       else if (this.moreMenuSetting === 'hapticFeedback') return this.hapticFeedbackItems
@@ -474,6 +538,7 @@ export default {
       else if (this.moreMenuSetting === 'downloadUsingCellular') return this.downloadUsingCellularItems
       else if (this.moreMenuSetting === 'streamingUsingCellular') return this.streamingUsingCellularItems
       else if (this.moreMenuSetting === 'androidAutoBrowseSeriesSequenceOrder') return this.androidAutoBrowseSeriesSequenceOrderItems
+      else if (this.moreMenuSetting === 'volumeBoost') return this.volumeBoostItems
       else if (this.moreMenuSetting === 'streamingBackBuffer') return this.streamingBackBufferItems
       else if (this.moreMenuSetting === 'jumpForward')
         return this.jumpForwardSecondsOptions.map((value) => ({
@@ -497,6 +562,11 @@ export default {
       if (this.moreMenuSetting === 'androidAutoBrowseSeriesSequenceOrder') return this.settings.androidAutoBrowseSeriesSequenceOrder
       if (this.moreMenuSetting === 'streamingBackBuffer') return this.settings.streamingBackBufferTime
       if (this.moreMenuSetting === 'shakeSensitivity') return this.settings.shakeSensitivity
+      if (this.moreMenuSetting === 'volumeBoost') {
+        if (!this.volumeBoostConnection) return Number(this.settings.volumeBoostDefaultDb) || 0
+        const own = (this.settings.volumeBoostByConnection || {})[this.volumeBoostConnection]
+        return own === undefined || own === null ? 'default' : own
+      }
       if (this.moreMenuSetting === 'hapticFeedback') return this.settings.hapticFeedback
       return null
     }
@@ -556,8 +626,59 @@ export default {
       this.moreMenuSetting = 'androidAutoBrowseSeriesSequenceOrder'
       this.showMoreMenuDialog = true
     },
+    /** "bt:Pixel Buds" -> "Pixel Buds", "wired" / "speaker" -> their names. */
+    audioConnectionName(connection) {
+      if (!connection) return ''
+      if (connection.startsWith('bt:')) return connection.slice(3)
+      return connection === 'wired' ? this.$strings.LabelWiredHeadphones : this.$strings.LabelPhoneSpeaker
+    },
+    volumeBoostLabel(db) {
+      return Number(db) > 0 ? `+${Number(db)} dB` : this.$strings.LabelOff
+    },
+    connectionBoostLabel(connection) {
+      const own = (this.settings.volumeBoostByConnection || {})[connection]
+      return own === undefined || own === null ? this.$getString('LabelUseDefaultValue', [this.volumeBoostLabel(this.settings.volumeBoostDefaultDb)]) : this.volumeBoostLabel(own)
+    },
+    async loadPlaybackRates() {
+      this.playbackRates = (await this.$localStore.getPlaybackRates()) || [...DEFAULT_PLAYBACK_RATES]
+    },
+    savePlaybackRates() {
+      const isDefault = this.playbackRates.length === DEFAULT_PLAYBACK_RATES.length && this.playbackRates.every((r, i) => r === DEFAULT_PLAYBACK_RATES[i])
+      this.$localStore.setPlaybackRates(isDefault ? null : this.playbackRates)
+    },
+    addPlaybackRate() {
+      if (!this.canAddPlaybackRate) return
+      const rate = Number(Number(this.newPlaybackRate).toFixed(2))
+      this.playbackRates = [...this.playbackRates, rate].sort((a, b) => a - b)
+      this.newPlaybackRate = ''
+      this.savePlaybackRates()
+    },
+    removePlaybackRate(rate) {
+      if (this.playbackRates.length <= 1) return
+      this.playbackRates = this.playbackRates.filter((r) => r !== rate)
+      this.savePlaybackRates()
+    },
+    resetPlaybackRates() {
+      this.playbackRates = [...DEFAULT_PLAYBACK_RATES]
+      this.savePlaybackRates()
+    },
+    /** connection '' = the default level. */
+    showVolumeBoostOptions(connection) {
+      this.volumeBoostConnection = connection
+      this.moreMenuSetting = 'volumeBoost'
+      this.showMoreMenuDialog = true
+    },
     clickMenuAction(action) {
       this.showMoreMenuDialog = false
+      if (this.moreMenuSetting === 'volumeBoost') {
+        const byConnection = { ...(this.settings.volumeBoostByConnection || {}) }
+        if (!this.volumeBoostConnection) this.settings.volumeBoostDefaultDb = Number(action) || 0
+        else if (action === 'default') delete byConnection[this.volumeBoostConnection]
+        else byConnection[this.volumeBoostConnection] = Number(action) || 0
+        this.settings.volumeBoostByConnection = byConnection
+        this.saveSettings()
+        return
+      }
       if (this.moreMenuSetting === 'shakeSensitivity') {
         this.settings.shakeSensitivity = action
         this.saveSettings()
@@ -737,6 +858,9 @@ export default {
       this.settings.androidAutoBrowseSeriesSequenceOrder = deviceSettings.androidAutoBrowseSeriesSequenceOrder || 'ASC'
       this.settings.autoResumeAfterCarDisconnect = deviceSettings.autoResumeAfterCarDisconnect === true
       this.settings.streamingBackBufferTime = !isNaN(deviceSettings.streamingBackBufferTime) ? deviceSettings.streamingBackBufferTime : 300 // 5 minutes
+      this.settings.volumeBoostDefaultDb = Number(deviceSettings.volumeBoostDefaultDb) || 0
+      this.settings.volumeBoostByConnection = { ...(deviceSettings.volumeBoostByConnection || {}) }
+      this.settings.knownAudioConnections = [...(deviceSettings.knownAudioConnections || [])]
     },
     async init() {
       this.loading = true
@@ -749,6 +873,7 @@ export default {
   },
   mounted() {
     this.init()
+    this.loadPlaybackRates()
   }
 }
 </script>

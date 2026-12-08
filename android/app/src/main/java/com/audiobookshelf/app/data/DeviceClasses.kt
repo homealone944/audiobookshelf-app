@@ -179,7 +179,13 @@ data class DeviceSettings(
         var autoResumeAfterCarDisconnect: Boolean?,
         // Seconds of already played audio kept in memory so rewinding does not re-stream it.
         // Default value lets Jackson fill it in for settings saved before this field existed.
-        var streamingBackBufferTime: Int = 300
+        var streamingBackBufferTime: Int = 300,
+        // Volume boost by audio connection (dB, 0 = off). Connections: "bt:<device name>", "wired", "speaker".
+        // A connection not in volumeBoostByConnection uses volumeBoostDefaultDb. knownAudioConnections lists every
+        // connection seen, for the settings page. Defaults let Jackson fill these in for older saved settings.
+        var volumeBoostDefaultDb: Float = 0f,
+        var volumeBoostByConnection: MutableMap<String, Float> = mutableMapOf(),
+        var knownAudioConnections: MutableList<String> = mutableListOf()
 ) {
   companion object {
     // Static method to get default device settings

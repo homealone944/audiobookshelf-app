@@ -13,14 +13,20 @@
           <ui-toggle-switch v-model="localEnabled" on-color="success" @input="onToggleEnabled" />
         </div>
 
+        <p v-if="connectionName" class="px-4 pt-2 text-xs text-fg-muted text-center">{{ $getString('LabelVolumeBoostFor', [connectionName]) }}</p>
         <ul class="w-full" role="listbox" aria-labelledby="listbox-label">
-          <li class="text-fg select-none relative py-3 cursor-pointer" :class="!localEnabled ? 'bg-bg-hover/50' : ''" role="option" @click="selectOff">
+          <li class="text-fg select-none relative py-3 cursor-pointer" :class="usesDefault ? 'bg-bg-hover/50' : ''" role="option" @click="selectDefault">
+            <div class="flex items-center justify-center">
+              <span class="font-normal block truncate text-lg">{{ $getString('LabelUseDefaultValue', [defaultDb > 0 ? `+${defaultDb} dB` : $strings.LabelOff]) }}</span>
+            </div>
+          </li>
+          <li class="text-fg select-none relative py-3 cursor-pointer" :class="!usesDefault && !localEnabled ? 'bg-bg-hover/50' : ''" role="option" @click="selectOff">
             <div class="flex items-center justify-center">
               <span class="font-normal block truncate text-lg">{{ $strings.LabelOff }}</span>
             </div>
           </li>
           <template v-for="level in levels">
-            <li :key="level" class="text-fg select-none relative py-3 cursor-pointer" :class="localEnabled && level === localBoostDb ? 'bg-bg-hover/50' : ''" role="option" @click="selectLevel(level)">
+            <li :key="level" class="text-fg select-none relative py-3 cursor-pointer" :class="!usesDefault && localEnabled && level === localBoostDb ? 'bg-bg-hover/50' : ''" role="option" @click="selectLevel(level)">
               <div class="flex items-center justify-center">
                 <span class="font-normal block truncate text-lg">+{{ level }} dB</span>
               </div>
@@ -57,6 +63,11 @@ export default {
   props: {
     value: Boolean,
     enabled: Boolean,
+    // The audio connection this level is for (Bluetooth device name, wired headphones, phone speaker)
+    connectionName: String,
+    // True when this connection has no level of its own and uses the default
+    usesDefault: Boolean,
+    defaultDb: { type: Number, default: 0 },
     boostDb: {
       type: Number,
       default: DEFAULT_BOOST_DB
@@ -107,6 +118,10 @@ export default {
         this.localBoostDb = DEFAULT_BOOST_DB
       }
       this.emitChange()
+    },
+    selectDefault() {
+      this.$emit('change', { useDefault: true })
+      this.show = false
     },
     selectOff() {
       this.localEnabled = false

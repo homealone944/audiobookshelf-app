@@ -431,6 +431,39 @@ class AbsAudioPlayer : Plugin() {
     }
   }
 
+  /** The volume boost for the audio connection in use: its key, its own level (or none: the default) and the default. */
+  private fun volumeBoostState(): JSObject {
+    val settings = DeviceManager.deviceData.deviceSettings ?: DeviceSettings.default()
+    val connection = if (::playerNotificationService.isInitialized) playerNotificationService.audioConnection else "speaker"
+    val ret = JSObject()
+    ret.put("connection", connection)
+    ret.put("defaultDb", settings.volumeBoostDefaultDb.toDouble())
+    settings.volumeBoostByConnection[connection]?.let { ret.put("ownDb", it.toDouble()) }
+    ret.put("boostDb", (settings.volumeBoostByConnection[connection] ?: settings.volumeBoostDefaultDb).toDouble())
+    return ret
+  }
+
+  @PluginMethod
+  fun getVolumeBoost(call: PluginCall) {
+    Handler(Looper.getMainLooper()).post {
+      if (::playerNotificationService.isInitialized) playerNotificationService.refreshVolumeBoost()
+      call.resolve(volumeBoostState())
+    }
+  }
+
+  /** {boostDb: number} sets the level for the connection in use; {useDefault: true} goes back to the default. */
+  @PluginMethod
+  fun setVolumeBoostForConnection(call: PluginCall) {
+    val useDefault = call.getBoolean("useDefault", false) ?: false
+    val gainDb = call.getFloat("boostDb", 0f) ?: 0f
+    Handler(Looper.getMainLooper()).post {
+      if (::playerNotificationService.isInitialized) {
+        playerNotificationService.setVolumeBoostForCurrentConnection(if (useDefault) null else gainDb)
+      }
+      call.resolve(volumeBoostState())
+    }
+  }
+
   @PluginMethod
   fun closePlayback(call: PluginCall) {
     Handler(Looper.getMainLooper()).post {

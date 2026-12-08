@@ -18,7 +18,7 @@
 
       <!-- Player options menu button -->
       <div class="top-6 right-4 absolute cursor-pointer">
-        <span class="material-symbols text-3xl" :class="{ 'text-black text-opacity-75': coverBgIsLight && theme !== 'black' }" @click="showMoreMenuDialog = true">more_vert</span>
+        <span class="material-symbols text-3xl" :class="{ 'text-black text-opacity-75': coverBgIsLight && theme !== 'black' }" @click="openMoreMenu">more_vert</span>
       </div>
 
       <!-- Playback method indicator (Direct/Local/Transcode) -->
@@ -127,7 +127,7 @@
     <!-- More menu dialog - player settings and options -->
     <modals-dialog v-model="showMoreMenuDialog" :items="menuItems" width="80vw" @action="clickMenuAction" />
     <!-- Volume boost modal (Android) -->
-    <modals-volume-boost-modal v-model="showVolumeBoostModal" :enabled="playerSettings.volumeBoostEnabled" :boost-db="playerSettings.volumeBoostDb" @change="onVolumeBoostChange" />
+    <modals-volume-boost-modal v-model="showVolumeBoostModal" :enabled="volumeBoost.boostDb > 0" :boost-db="volumeBoost.boostDb > 0 ? volumeBoost.boostDb : 3" :connection-name="audioConnectionName(volumeBoost.connection)" :uses-default="volumeBoost.ownDb == null" :default-db="volumeBoost.defaultDb" @change="onVolumeBoostChange" />
   </div>
 </template>
 
@@ -177,8 +177,6 @@ export default {
         useTotalTrack: true,
         scaleElapsedTimeBySpeed: true,
         lockUi: false,
-        volumeBoostEnabled: false,
-        volumeBoostDb: 3
       },
       isLoading: false,
       isCheckingServerProgress: false,
@@ -189,6 +187,8 @@ export default {
       syncStatus: 0,
       showMoreMenuDialog: false,
       showVolumeBoostModal: false,
+      // Volume boost for the audio connection in use (kept natively, per connection; see refreshVolumeBoost)
+      volumeBoost: { connection: 'speaker', boostDb: 0, ownDb: null, defaultDb: 0 },
       coverRgb: 'rgb(55, 56, 56)',
       coverBgIsLight: false,
       titleMarquee: null,
@@ -224,7 +224,7 @@ export default {
       }
 
       if (this.$platform === 'android') {
-        const boostText = this.playerSettings.volumeBoostEnabled && this.playerSettings.volumeBoostDb > 0 ? `${this.$strings.LabelVolumeBoost} (+${this.playerSettings.volumeBoostDb} dB)` : this.$strings.LabelVolumeBoost
+        const boostText = this.volumeBoost.boostDb > 0 ? `${this.$strings.LabelVolumeBoost} (+${this.volumeBoost.boostDb} dB)` : this.$strings.LabelVolumeBoost
         items.push({
           text: boostText,
           value: 'volume_boost',
@@ -830,17 +830,39 @@ export default {
         AbsAudioPlayer.setChapterTrack({ enabled: this.playerSettings.useChapterTrack })
       }
     },
-    onVolumeBoostChange({ enabled, boostDb }) {
-      this.playerSettings.volumeBoostEnabled = !!enabled
-      this.playerSettings.volumeBoostDb = Number(boostDb) > 0 ? Number(boostDb) : 3
-      this.updateVolumeBoost()
-      this.savePlayerSettings()
+    /** "bt:Pixel Buds" -> "Pixel Buds", "wired" / "speaker" -> their names. */
+    audioConnectionName(connection) {
+      if (!connection) return ''
+      if (connection.startsWith('bt:')) return connection.slice(3)
+      return connection === 'wired' ? this.$strings.LabelWiredHeadphones : this.$strings.LabelPhoneSpeaker
     },
-    updateVolumeBoost() {
-      if (this.$platform === 'android') {
-        const effectiveBoostDb = this.playerSettings.volumeBoostEnabled ? Number(this.playerSettings.volumeBoostDb) || 0 : 0
-        AbsAudioPlayer.setVolumeBoost({ value: effectiveBoostDb })
+    setVolumeBoostState(state) {
+      if (!state) return
+      this.volumeBoost = {
+        connection: state.connection || 'speaker',
+        boostDb: Number(state.boostDb) || 0,
+        ownDb: state.ownDb === undefined || state.ownDb === null ? null : Number(state.ownDb),
+        defaultDb: Number(state.defaultDb) || 0
       }
+    },
+    /** The boost is chosen natively from the audio connection (Bluetooth device, wired, speaker); read it back. */
+    async refreshVolumeBoost() {
+      if (this.$platform !== 'android') return
+      try {
+        this.setVolumeBoostState(await AbsAudioPlayer.getVolumeBoost())
+      } catch (error) {
+        console.error('[AudioPlayer] getVolumeBoost failed', error)
+      }
+    },
+    /** From the boost modal: set the level for the connection in use, or ({ useDefault }) go back to the default. */
+    async onVolumeBoostChange({ enabled, boostDb, useDefault }) {
+      if (this.$platform !== 'android') return
+      const payload = useDefault ? { useDefault: true } : { boostDb: enabled ? Number(boostDb) || 0 : 0 }
+      this.setVolumeBoostState(await AbsAudioPlayer.setVolumeBoostForConnection(payload))
+    },
+    openMoreMenu() {
+      this.refreshVolumeBoost()
+      this.showMoreMenuDialog = true
     },
     forceCloseDropdownMenu() {
       if (this.$refs.dropdownMenu && this.$refs.dropdownMenu.closeMenu) {
@@ -879,10 +901,8 @@ export default {
         this.playerSettings.useTotalTrack = !!savedPlayerSettings.useTotalTrack
         this.playerSettings.lockUi = !!savedPlayerSettings.lockUi
         this.playerSettings.scaleElapsedTimeBySpeed = !!savedPlayerSettings.scaleElapsedTimeBySpeed
-        this.playerSettings.volumeBoostEnabled = !!savedPlayerSettings.volumeBoostEnabled
-        this.playerSettings.volumeBoostDb = Number(savedPlayerSettings.volumeBoostDb) > 0 ? Number(savedPlayerSettings.volumeBoostDb) : 3
       }
-      this.updateVolumeBoost()
+      this.refreshVolumeBoost()
     },
     savePlayerSettings() {
       return this.$localStore.setPlayerSettings({ ...this.playerSettings })

@@ -50,7 +50,7 @@ class LocalStorage {
     }
   }
 
-  /** The speeds listed in the playback speed picker (edited there), or null for the built-in list. */
+  /** The speeds listed in the playback speed picker (edited in Settings), or null for the built-in list. */
   async getPlaybackRates() {
     try {
       const obj = (await Preferences.get({ key: 'playbackRates' })) || {}

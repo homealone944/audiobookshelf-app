@@ -581,6 +581,7 @@ class AbsDatabase : Plugin() {
       // Updates playback actions for media notification (handles media control seek locking setting)
       if (mainActivity.isPlayerNotificationServiceInitialized()) {
         mainActivity.foregroundService.setMediaSessionConnectorPlaybackActions()
+        mainActivity.foregroundService.refreshVolumeBoost() // the boost levels may have changed
       }
 
       call.resolve(JSObject(jacksonMapper.writeValueAsString(DeviceManager.deviceData)))

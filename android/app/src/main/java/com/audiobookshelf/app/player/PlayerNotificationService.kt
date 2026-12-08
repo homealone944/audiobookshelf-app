@@ -227,6 +227,9 @@ class PlayerNotificationService : MediaBrowserServiceCompat() {
     btResumeCallback?.let {
       (getSystemService(Context.AUDIO_SERVICE) as AudioManager).unregisterAudioDeviceCallback(it)
     }
+    boostRouteCallback?.let {
+      (getSystemService(Context.AUDIO_SERVICE) as AudioManager).unregisterAudioDeviceCallback(it)
+    }
 
     DeviceManager.widgetUpdater?.onPlayerChanged(this)
 
@@ -469,6 +472,7 @@ class PlayerNotificationService : MediaBrowserServiceCompat() {
       }
     }
     audioManager.registerAudioDeviceCallback(btResumeCallback, null)
+    registerBoostRouteCallback()
 
     initCastPlayer()
   }
@@ -1506,6 +1510,61 @@ class PlayerNotificationService : MediaBrowserServiceCompat() {
 
     // Refresh Android Auto actions
     mediaProgressSyncer.currentPlaybackSession?.let { setMediaSessionConnectorCustomActions(it) }
+  }
+
+  /** The audio output in use, for the volume boost: "bt:<device name>", "wired" or "speaker". */
+  var audioConnection: String = "speaker"
+    private set
+  private var boostRouteCallback: AudioDeviceCallback? = null
+
+  /**
+   * Bluetooth first (media, then LE audio, then the call profile: a car running Android Auto keeps its Bluetooth
+   * call connection even when the audio itself goes over USB or Wi-Fi), then wired or USB headphones, else the speaker.
+   */
+  private fun detectAudioConnection(): String {
+    val outputs = (getSystemService(Context.AUDIO_SERVICE) as AudioManager).getDevices(AudioManager.GET_DEVICES_OUTPUTS)
+    val bluetooth = listOf(AudioDeviceInfo.TYPE_BLUETOOTH_A2DP, AudioDeviceInfo.TYPE_BLE_HEADSET, AudioDeviceInfo.TYPE_BLE_SPEAKER,
+            AudioDeviceInfo.TYPE_BLUETOOTH_SCO)
+    for (type in bluetooth) {
+      outputs.firstOrNull { it.type == type && !it.productName.isNullOrBlank() }?.let { return "bt:${it.productName}" }
+    }
+    val wired = listOf(AudioDeviceInfo.TYPE_WIRED_HEADSET, AudioDeviceInfo.TYPE_WIRED_HEADPHONES, AudioDeviceInfo.TYPE_USB_HEADSET)
+    if (outputs.any { it.type in wired }) return "wired"
+    return "speaker"
+  }
+
+  /** Re-detect the audio connection and apply its boost (its own, or the default). Main thread. */
+  fun refreshVolumeBoost() {
+    val connection = detectAudioConnection()
+    val settings = deviceSettings
+    if (!settings.knownAudioConnections.contains(connection)) {
+      settings.knownAudioConnections.add(connection)
+      DeviceManager.deviceData.deviceSettings = settings
+      DeviceManager.dbManager.saveDeviceData(DeviceManager.deviceData)
+    }
+    if (connection != audioConnection) Log.i(tag, "Audio connection: $connection")
+    audioConnection = connection
+    setVolumeBoost(settings.volumeBoostByConnection[connection] ?: settings.volumeBoostDefaultDb)
+  }
+
+  /** Set the boost for the connection in use (null: use the default again). */
+  fun setVolumeBoostForCurrentConnection(gainDb: Float?) {
+    val settings = deviceSettings
+    if (gainDb == null) settings.volumeBoostByConnection.remove(audioConnection)
+    else settings.volumeBoostByConnection[audioConnection] = gainDb.coerceIn(0f, 15f)
+    DeviceManager.deviceData.deviceSettings = settings
+    DeviceManager.dbManager.saveDeviceData(DeviceManager.deviceData)
+    refreshVolumeBoost()
+  }
+
+  private fun registerBoostRouteCallback() {
+    val callback = object : AudioDeviceCallback() {
+      override fun onAudioDevicesAdded(addedDevices: Array<AudioDeviceInfo>) = refreshVolumeBoost()
+      override fun onAudioDevicesRemoved(removedDevices: Array<AudioDeviceInfo>) = refreshVolumeBoost()
+    }
+    boostRouteCallback = callback
+    // Called at once with the devices already connected, so the boost is set from the start.
+    (getSystemService(Context.AUDIO_SERVICE) as AudioManager).registerAudioDeviceCallback(callback, Handler(Looper.getMainLooper()))
   }
 
   fun setVolumeBoost(gainDb: Float) {

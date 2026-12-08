@@ -44,7 +44,11 @@ const Constants = {
   PlayerState
 }
 
+// Speeds in the player's speed picker until edited in Settings
+const DEFAULT_PLAYBACK_RATES = [0.5, 1, 1.2, 1.5, 1.7, 2, 3]
+
 export {
+  DEFAULT_PLAYBACK_RATES,
   PlayMethod,
   PlayerState,
   BookCoverAspectRatio

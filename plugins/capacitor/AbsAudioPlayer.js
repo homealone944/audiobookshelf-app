@@ -158,6 +158,16 @@ class AbsAudioPlayerWeb extends WebPlugin {
     this.volumeBoost = value
   }
 
+  // PluginMethod (Android only: the boost per audio connection)
+  async getVolumeBoost() {
+    return { connection: 'speaker', boostDb: 0, ownDb: null, defaultDb: 0 }
+  }
+
+  // PluginMethod
+  async setVolumeBoostForConnection() {
+    return this.getVolumeBoost()
+  }
+
   // PluginMethod
   setChapterTrack({ enabled }) {
     this.useChapterTrack = enabled
