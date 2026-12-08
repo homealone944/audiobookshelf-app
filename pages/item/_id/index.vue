@@ -75,7 +75,7 @@
             <p class="font-semibold">{{ $strings.LabelYourProgress }}: {{ Math.round(progressPercent * 100) }}%</p>
             <p v-if="!useEBookProgress && !userIsFinished" class="text-fg-muted text-xs">{{ $getString(currentChapter ? 'LabelBookTimeRemaining' : 'LabelTimeRemaining', [$elapsedPretty(userTimeRemaining)]) }}</p>
             <p v-else-if="userIsFinished" class="text-fg-muted text-xs">{{ $strings.LabelFinished }} {{ $formatDate(userProgressFinishedAt) }}</p>
-            <p v-if="currentChapter" class="mt-1 text-fg-muted text-xs break-words">{{ $getString('LabelCurrentChapter', [currentChapter.title || currentChapterIndex + 1]) }} · {{ $getString('LabelChapterTimeRemaining', [$elapsedPretty(currentChapter.end - audioPosition)]) }}</p>
+            <p v-if="currentChapter" class="mt-1 text-fg-muted text-xs break-words">{{ $getString('LabelCurrentChapter', [currentChapter.title || currentChapterIndex + 1]) }} · {{ $getString('LabelChapterTimeRemaining', [$elapsedPretty((currentChapter.end - audioPosition) / playbackRate)]) }}</p>
           </div>
         </div>
 
@@ -414,9 +414,14 @@ export default {
     currentChapter() {
       return this.currentChapterIndex < 0 ? null : this.media.chapters[this.currentChapterIndex]
     },
+    /** Your listening speed: remaining times are shown as real listening time at that speed. */
+    playbackRate() {
+      const rate = Number(this.$store.getters['user/getUserSetting']('playbackRate'))
+      return rate > 0 ? rate : 1
+    },
     userTimeRemaining() {
       const duration = this.userItemProgress?.duration || this.duration
-      return Math.max(0, duration - this.audioPosition)
+      return Math.max(0, duration - this.audioPosition) / this.playbackRate
     },
     useEBookProgress() {
       if (!this.userItemProgress || this.userItemProgress.progress) return false
