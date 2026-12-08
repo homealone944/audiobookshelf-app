@@ -209,6 +209,9 @@ class PlayerNotificationService : MediaBrowserServiceCompat() {
     chapterWatchHandler.removeCallbacksAndMessages(null)
     playerNotificationManager.setPlayer(null)
     releaseLoudnessEnhancer()
+    // The player is released without a pause event and lazyIsPlaying outlives the service. Left
+    // true, the next session's play event would be ignored and its progress would not be saved.
+    PlayerListener.lazyIsPlaying = false
     mPlayer.release()
     castPlayer?.release()
     mediaSession.release()
@@ -1290,6 +1293,9 @@ class PlayerNotificationService : MediaBrowserServiceCompat() {
     clientEventEmitter?.onPlaybackClosed()
 
     PlayerListener.lastPauseTime = 0
+    // An error while buffering leaves this set (the pause event is ignored), and the next session's
+    // play event would then be ignored too, so its progress would not be saved
+    PlayerListener.lazyIsPlaying = false
     isClosed = true
     DeviceManager.widgetUpdater?.onPlayerClosed()
     stopForeground(Service.STOP_FOREGROUND_REMOVE)
