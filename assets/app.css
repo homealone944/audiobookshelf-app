@@ -169,3 +169,10 @@ Bookshelf Label
   padding: 4px 8px;
   font-size: 0.75rem;
 }
+
+/* D-pad / remote focus ring (plugins/tvNavigation.client.js adds .dpad-nav while the D-pad is in use) */
+.dpad-nav :focus {
+  outline: 3px solid rgb(var(--color-fg)) !important;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 6px rgb(0 0 0 / 0.5);
+}
