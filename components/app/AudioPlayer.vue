@@ -133,6 +133,7 @@
 
 <script>
 import { Capacitor } from '@capacitor/core'
+import { isDpadMode, focusForDpad } from '@/plugins/tvNavigation.client.js'
 import { AbsAudioPlayer } from '@/plugins/capacitor'
 import { Dialog } from '@capacitor/dialog'
 import { getAverageColorFromCoverUrl } from '@/utils/coverAverageColor'
@@ -950,6 +951,12 @@ export default {
       this.isLoading = true
       this.syncStatus = 0
       this.$store.commit('setPlaybackSession', this.playbackSession)
+
+      // On a TV remote, starting playback opens the full-screen player with play/pause selected
+      if (isDpadMode()) {
+        this.expandToFullscreen()
+        setTimeout(() => focusForDpad(this.$el.querySelector('.play-btn')), 350)
+      }
 
       // Set track width
       this.$nextTick(() => {

@@ -20,10 +20,12 @@ const DIRECTIONS = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowR
 // Must run before Vue mounts so every @click registration is seen.
 const originalAddEventListener = EventTarget.prototype.addEventListener
 EventTarget.prototype.addEventListener = function (type, listener, options) {
-  if (type === 'click' && this instanceof Element && this !== document.body && this !== document.documentElement) {
-    clickables.add(this)
+  // A bare call (`const add = addEventListener; add(...)`) has no `this`; the native method then targets window
+  const target = this == null ? window : this
+  if (type === 'click' && target instanceof Element && target !== document.body && target !== document.documentElement) {
+    clickables.add(target)
   }
-  return originalAddEventListener.call(this, type, listener, options)
+  return originalAddEventListener.call(target, type, listener, options)
 }
 
 let focusHistory = []
@@ -154,23 +156,37 @@ function score(from, to, direction) {
     orthogonal = Math.max(0, to.top - from.bottom, from.top - to.bottom)
     centreOffset = Math.abs(ty - fy)
   }
-  return { primary, sideways: orthogonal + centreOffset * 0.1 }
+  return { primary, orthogonal, sideways: orthogonal + centreOffset * 0.1 }
 }
 
 /** Nearest row (or column) in that direction first, then the target best lined up with the current one. */
 function findNext(current, direction, candidates) {
   const from = current.getBoundingClientRect()
-  const scored = []
+  let scored = []
   candidates.forEach((el) => {
     if (el === current || el.contains(current) || current.contains(el)) return
     const s = score(from, el.getBoundingClientRect(), direction)
     if (s) scored.push({ el, ...s })
   })
   if (!scored.length) return null
+  // Left/right stays in the same row when it can (e.g. app bar icons, not the tab bar under them).
+  if (direction === 'left' || direction === 'right') {
+    const sameRow = scored.filter((s) => s.orthogonal === 0)
+    if (sameRow.length) scored = sameRow
+  }
   const nearest = Math.min(...scored.map((s) => s.primary))
   const size = direction === 'up' || direction === 'down' ? from.height : from.width
   const tolerance = Math.max(8, Math.min(size, 48) / 2)
   return scored.filter((s) => s.primary <= nearest + tolerance).sort((a, b) => a.sideways - b.sideways)[0].el
+}
+
+export function isDpadMode() {
+  return document.documentElement.classList.contains(MODE_CLASS)
+}
+
+/** Move D-pad focus to an element (used when a screen opens on its own, e.g. the full-screen player). */
+export function focusForDpad(el) {
+  if (el && isDpadMode()) focusElement(el)
 }
 
 function focusElement(el) {
