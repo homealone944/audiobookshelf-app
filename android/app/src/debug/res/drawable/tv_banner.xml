@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Debug build TV banner: upside-down debug app icon centred on the app's dark background -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/background_dark" />
+        </shape>
+    </item>
+    <item android:width="120dp" android:height="120dp" android:gravity="center" android:drawable="@drawable/tv_banner_icon" />
+</layer-list>
