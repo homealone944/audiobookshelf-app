@@ -53,11 +53,11 @@
         <!-- action buttons -->
         <div class="col-span-full">
           <div v-if="showPlay || showRead" class="flex mt-4 -mx-1">
-            <ui-btn v-if="showPlay" color="success" class="flex items-center justify-center flex-grow mx-1" :loading="playerIsStartingForThisMedia" :padding-x="4" @click="playClick">
+            <ui-btn v-if="showPlay" ref="playBtn" color="success" class="flex items-center justify-center flex-grow mx-1" :loading="playerIsStartingForThisMedia" :padding-x="4" @click="playClick">
               <span class="material-symbols text-2xl fill">{{ playerIsPlaying ? 'pause' : 'play_arrow' }}</span>
               <span class="px-1 text-sm">{{ playerIsPlaying ? $strings.ButtonPause : isPodcast ? $strings.ButtonNextEpisode : hasLocal ? $strings.ButtonPlay : $strings.ButtonStream }}</span>
             </ui-btn>
-            <ui-btn v-if="showRead" color="info" class="flex items-center justify-center mx-1" :class="showPlay ? '' : 'flex-grow'" :padding-x="2" @click="readBook">
+            <ui-btn v-if="showRead" ref="readBtn" color="info" class="flex items-center justify-center mx-1" :class="showPlay ? '' : 'flex-grow'" :padding-x="2" @click="readBook">
               <span class="material-symbols text-2xl">auto_stories</span>
               <span v-if="!showPlay" class="px-2 text-base">{{ $strings.ButtonRead }} {{ ebookFormat }}</span>
             </ui-btn>
@@ -178,6 +178,7 @@
 
 <script>
 import { Dialog } from '@capacitor/dialog'
+import { focusForDpad } from '@/plugins/tvNavigation.client.js'
 import { AbsFileSystem, AbsDownloader } from '@/plugins/capacitor'
 import { getAverageColorFromCoverUrl } from '@/utils/coverAverageColor'
 import cellularPermissionHelpers from '@/mixins/cellularPermissionHelpers'
@@ -819,6 +820,12 @@ export default {
       if (this.$store.state.lastItemScrollData.id === this.libraryItemId && window['item-page']) {
         window['item-page'].scrollTop = this.$store.state.lastItemScrollData.scrollTop || 0
       }
+
+      // TV remote: start on the play (or read) button
+      this.$nextTick(() => {
+        const btn = this.$refs.playBtn || this.$refs.readBtn
+        if (btn) focusForDpad(btn.$el)
+      })
     },
     async loadServerLibraryItem() {
       console.log(`Fetching library item "${this.libraryItemId}" from server`)
