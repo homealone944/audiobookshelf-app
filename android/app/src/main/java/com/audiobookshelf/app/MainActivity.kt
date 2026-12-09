@@ -1,16 +1,19 @@
 package com.audiobookshelf.app
 
 import android.Manifest
+import android.app.UiModeManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.ServiceConnection
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
 import android.os.IBinder
 import android.util.Log
 import android.view.ViewGroup
+import android.view.WindowManager
 import android.view.WindowInsets
 import android.webkit.WebView
 import androidx.core.app.ActivityCompat
@@ -144,6 +147,22 @@ class MainActivity : BridgeActivity() {
     Intent(this, PlayerNotificationService::class.java).also { intent ->
       Log.d(tag, "Binding PlayerNotificationService")
       bindService(intent, mConnection, Context.BIND_AUTO_CREATE)
+    }
+  }
+
+  private val isTv by lazy {
+    (getSystemService(Context.UI_MODE_SERVICE) as UiModeManager).currentModeType == Configuration.UI_MODE_TYPE_TELEVISION
+  }
+
+  /**
+   * A TV counts only remote presses as activity, so it starts the screensaver and then goes to sleep
+   * during long listening. Keep the screen on while playing, as video apps do. Phones keep their normal timeout.
+   */
+  fun setKeepScreenOnForPlayback(isPlaying: Boolean) {
+    if (!isTv) return
+    runOnUiThread {
+      if (isPlaying) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+      else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
     }
   }
 

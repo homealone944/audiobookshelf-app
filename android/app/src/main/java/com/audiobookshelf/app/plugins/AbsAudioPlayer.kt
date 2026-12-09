@@ -68,6 +68,7 @@ class AbsAudioPlayer : Plugin() {
         }
 
         override fun onPlayingUpdate(isPlaying: Boolean) {
+          mainActivity.setKeepScreenOnForPlayback(isPlaying)
           emit("onPlayingUpdate", isPlaying, true)
         }
 
