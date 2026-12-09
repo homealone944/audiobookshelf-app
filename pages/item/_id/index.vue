@@ -2,9 +2,9 @@
   <div v-if="!libraryItem" class="w-full h-full relative flex items-center justify-center bg-bg">
     <ui-loading-indicator />
   </div>
-  <div v-else id="item-page" class="w-full h-full overflow-y-auto overflow-x-hidden relative bg-bg">
+  <div v-else id="item-page" class="w-full h-full overflow-y-auto overflow-x-hidden relative bg-bg" :class="{ 'item-wide': wideLayout }">
     <!-- cover -->
-    <div class="w-full flex justify-center relative">
+    <div class="item-cover w-full flex justify-center relative">
       <div style="width: 0; transform: translateX(-50vw); overflow: visible">
         <div style="width: 150vw; overflow: hidden">
           <div id="coverBg" style="filter: blur(5vw)">
@@ -18,14 +18,16 @@
       </div>
     </div>
 
-    <div class="relative">
+    <div class="item-body relative">
       <!-- background gradient -->
       <div id="item-page-bg-gradient" class="absolute top-0 left-0 w-full pointer-events-none z-0" :style="{ opacity: coverRgb ? 1 : 0 }">
         <div class="w-full h-full" :style="{ backgroundColor: coverRgb }" />
         <div class="w-full h-full absolute top-0 left-0" style="background: var(--gradient-item-page)" />
       </div>
 
-      <div class="relative z-10 px-3 py-4">
+      <div class="item-content relative z-10 px-3 py-4">
+        <!-- wide screens (TV): this summary is the left column, the details the right one -->
+        <div class="item-summary">
         <!-- title -->
         <div class="text-center mb-2">
           <div class="flex items-center justify-center">
@@ -84,6 +86,9 @@
           <p v-else class="text-center text-lg">{{ $strings.MessageDownloading }} ({{ Math.round(downloadItem.itemProgress * 100) }}%)</p>
         </div>
 
+        </div>
+
+        <div class="item-details">
         <!-- metadata -->
         <div id="metadata" class="grid gap-2 my-2" style>
           <div v-if="podcastAuthor || bookAuthors?.length" class="text-fg-muted uppercase text-sm">{{ $strings.LabelAuthor }}</div>
@@ -154,6 +159,7 @@
         <tables-tracks-table v-if="numTracks" :tracks="tracks" :library-item-id="libraryItemId" />
 
         <tables-ebook-files-table v-if="ebookFiles.length" :library-item="libraryItem" />
+        </div>
       </div>
     </div>
 
@@ -219,6 +225,7 @@ export default {
       coverRgb: null,
       coverBgIsLight: false,
       windowWidth: 0,
+      windowHeight: 0,
       descriptionClamped: false,
       showFullDescription: false,
       episodeStartingPlayback: null,
@@ -513,7 +520,15 @@ export default {
     isCasting() {
       return this.$store.state.isCasting
     },
+    /** Landscape screens with room for two columns (TV, tablets); not phones turned sideways */
+    wideLayout() {
+      return this.windowWidth >= 800 && this.windowHeight >= 480 && this.windowWidth >= this.windowHeight * 1.3
+    },
     coverWidth() {
+      if (this.wideLayout) {
+        // Leave room under the cover for the title, buttons and progress
+        return Math.min(325, (this.windowHeight * 0.42) / this.bookCoverAspectRatio)
+      }
       let width = this.windowWidth - 94
       if (width > 325) return 325
       else if (width < 0) return 175
@@ -760,6 +775,7 @@ export default {
     },
     windowResized() {
       this.windowWidth = window.innerWidth
+      this.windowHeight = window.innerHeight
       this.checkDescriptionClamped()
     },
     rssFeedOpen(data) {
@@ -786,6 +802,7 @@ export default {
       }
 
       this.windowWidth = window.innerWidth
+      this.windowHeight = window.innerHeight
       window.addEventListener('resize', this.windowResized)
       this.$eventBus.$on('library-changed', this.libraryChanged)
       this.$eventBus.$on('new-local-library-item', this.newLocalLibraryItem)
@@ -865,6 +882,39 @@ export default {
 #coverBg > div {
   width: 150vw !important;
   max-width: 150vw !important;
+}
+
+/* Two columns on wide screens: cover + summary on the left, details scroll on the right */
+#item-page.item-wide {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  overflow: hidden;
+}
+#item-page.item-wide .item-body,
+#item-page.item-wide .item-content {
+  display: contents;
+}
+#item-page.item-wide #item-page-bg-gradient {
+  display: none;
+}
+#item-page.item-wide .item-cover {
+  grid-column: 1;
+  grid-row: 1;
+  overflow: hidden;
+  padding-top: 1rem;
+}
+#item-page.item-wide .item-summary {
+  grid-column: 1;
+  grid-row: 2;
+  overflow-y: auto;
+  padding: 0.75rem 1rem 1rem;
+}
+#item-page.item-wide .item-details {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  overflow-y: auto;
+  padding: 1rem 1.5rem 1rem 1rem;
 }
 
 @media only screen and (max-width: 500px) {

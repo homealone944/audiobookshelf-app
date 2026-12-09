@@ -173,6 +173,10 @@ function findNext(current, direction, candidates) {
   if (direction === 'left' || direction === 'right') {
     const sameRow = scored.filter((s) => s.orthogonal === 0)
     if (sameRow.length) scored = sameRow
+  } else {
+    // Up/down goes to something fully below/above before something beside it (a tall cover next to a column).
+    const clear = scored.filter((s) => (direction === 'down' ? s.el.getBoundingClientRect().top >= from.bottom - 4 : s.el.getBoundingClientRect().bottom <= from.top + 4))
+    if (clear.length) scored = clear
   }
   const nearest = Math.min(...scored.map((s) => s.primary))
   const size = direction === 'up' || direction === 'down' ? from.height : from.width
