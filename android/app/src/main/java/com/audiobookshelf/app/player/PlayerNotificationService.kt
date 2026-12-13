@@ -364,12 +364,18 @@ class PlayerNotificationService : MediaBrowserServiceCompat() {
     val queueNavigator: TimelineQueueNavigator =
             object : TimelineQueueNavigator(mediaSession) {
               override fun getSupportedQueueNavigatorActions(player: Player): Long {
-                // No ACTION_SKIP_TO_PREVIOUS/NEXT: Android Auto always puts those beside play, which pushes
-                // the jump back/forward buttons out. Previous/next chapter are custom actions instead
-                // (setMediaSessionConnectorCustomActions); headset/Bluetooth next/previous keys still work.
-                return PlaybackStateCompat.ACTION_PLAY_PAUSE or
+                var actions = PlaybackStateCompat.ACTION_PLAY_PAUSE or
                         PlaybackStateCompat.ACTION_PLAY or
                         PlaybackStateCompat.ACTION_PAUSE
+                // Android Auto always puts ACTION_SKIP_TO_PREVIOUS/NEXT beside play. Offer them only when the
+                // user chose chapter buttons there; otherwise the jump back/forward custom actions take those
+                // places and previous/next chapter are extra custom actions (setMediaSessionConnectorCustomActions).
+                if (deviceSettings.carButtonsSkipChapters && currentPlaybackSession?.chapters?.isNotEmpty() == true) {
+                  actions = actions or
+                          PlaybackStateCompat.ACTION_SKIP_TO_PREVIOUS or
+                          PlaybackStateCompat.ACTION_SKIP_TO_NEXT
+                }
+                return actions
               }
 
               override fun onSkipToPrevious(player: Player) {
@@ -943,9 +949,10 @@ class PlayerNotificationService : MediaBrowserServiceCompat() {
                     JumpForwardCustomActionProvider(),
                     ChangePlaybackSpeedCustomActionProvider() // Will be pushed to far left
             )
-    // Previous/next buttons: by chapter when the book has chapters, else by track
-    val hasChapters = playbackSession.chapters.isNotEmpty()
-    if (hasChapters || (playbackSession.mediaPlayer != PLAYER_CAST && mediaItems.size > 1)) {
+    // Extra previous/next buttons: by chapter when the book has chapters (unless chapter buttons are
+    // already beside play), else by track
+    val chapterButtonsAsCustom = playbackSession.chapters.isNotEmpty() && !deviceSettings.carButtonsSkipChapters
+    if (chapterButtonsAsCustom || (playbackSession.mediaPlayer != PLAYER_CAST && mediaItems.size > 1)) {
       customActionProviders.addAll(
               listOf(
                       SkipBackwardCustomActionProvider(),
@@ -954,6 +961,21 @@ class PlayerNotificationService : MediaBrowserServiceCompat() {
       )
     }
     mediaSessionConnector.setCustomActionProviders(*customActionProviders.toTypedArray())
+  }
+
+  /** Rebuild the Android Auto / media buttons after the button settings changed. */
+  fun refreshMediaSessionActions() {
+    mediaProgressSyncer.currentPlaybackSession?.let { setMediaSessionConnectorCustomActions(it) }
+    mediaSessionConnector.invalidateMediaSessionPlaybackState()
+  }
+
+  /** A next/previous press (steering wheel, headset, Bluetooth): jump or change chapter, per the setting. */
+  fun nextPreviousPress(next: Boolean) {
+    if (deviceSettings.nextPreviousSkipsChapters) {
+      if (next) skipToNext() else skipToPrevious()
+    } else {
+      if (next) jumpForward() else jumpBackward()
+    }
   }
 
   fun setMediaSessionConnectorPlaybackActions() {

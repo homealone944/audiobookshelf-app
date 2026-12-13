@@ -582,6 +582,7 @@ class AbsDatabase : Plugin() {
       if (mainActivity.isPlayerNotificationServiceInitialized()) {
         mainActivity.foregroundService.setMediaSessionConnectorPlaybackActions()
         mainActivity.foregroundService.refreshVolumeBoost() // the boost levels may have changed
+        mainActivity.foregroundService.refreshMediaSessionActions() // Android Auto button settings may have changed
       }
 
       call.resolve(JSObject(jacksonMapper.writeValueAsString(DeviceManager.deviceData)))

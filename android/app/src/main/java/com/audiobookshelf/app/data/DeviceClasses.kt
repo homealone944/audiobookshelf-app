@@ -186,8 +186,21 @@ data class DeviceSettings(
         // (the saved data bypasses Kotlin defaults), so read them through the non-null getters below.
         var volumeBoostDefaultDb: Float? = 0f,
         var volumeBoostByConnection: MutableMap<String, Float>? = mutableMapOf(),
-        var knownAudioConnections: MutableList<String>? = mutableListOf()
+        var knownAudioConnections: MutableList<String>? = mutableListOf(),
+        // Android Auto buttons beside play, and what next/previous presses do (steering wheel, headset,
+        // Bluetooth): "JUMP" (jump back/forward) or "CHAPTER" (previous/next chapter). Nullable like the
+        // volume boost settings above, for settings saved before these existed.
+        var carControlButtons: String? = "JUMP",
+        var nextPreviousPressAction: String? = "JUMP"
 ) {
+  @get:JsonIgnore
+  val carButtonsSkipChapters: Boolean
+    get() = carControlButtons == "CHAPTER"
+
+  @get:JsonIgnore
+  val nextPreviousSkipsChapters: Boolean
+    get() = nextPreviousPressAction == "CHAPTER"
+
   @get:JsonIgnore
   val boostDefaultDb: Float
     get() = volumeBoostDefaultDb ?: 0f

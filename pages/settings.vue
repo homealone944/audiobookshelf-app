@@ -233,6 +233,20 @@
           <ui-text-input :value="androidAutoBrowseSeriesSequenceOrderOption" readonly append-icon="expand_more" style="max-width: 200px" />
         </div>
       </div>
+      <div class="py-3 flex items-center">
+        <p class="pr-4 w-36">{{ $strings.LabelAndroidAutoButtons }}</p>
+        <div @click.stop="showCarControlButtonsOptions">
+          <ui-text-input :value="carControlButtonsOption" readonly append-icon="expand_more" style="max-width: 200px" />
+        </div>
+        <span class="material-symbols text-xl ml-2" @click.stop="showInfo('carControlButtons')">info</span>
+      </div>
+      <div class="py-3 flex items-center">
+        <p class="pr-4 w-36">{{ $strings.LabelNextPreviousPresses }}</p>
+        <div @click.stop="showNextPreviousPressOptions">
+          <ui-text-input :value="nextPreviousPressOption" readonly append-icon="expand_more" style="max-width: 200px" />
+        </div>
+        <span class="material-symbols text-xl ml-2" @click.stop="showInfo('nextPreviousPressAction')">info</span>
+      </div>
     </template>
 
     <div v-show="loading" class="w-full h-full absolute top-0 left-0 flex items-center justify-center z-10">
@@ -287,6 +301,8 @@ export default {
         androidAutoBrowseLimitForGrouping: 100,
         androidAutoBrowseSeriesSequenceOrder: 'ASC',
         autoResumeAfterCarDisconnect: false,
+        carControlButtons: 'JUMP',
+        nextPreviousPressAction: 'JUMP',
         streamingBackBufferTime: 300, // 5 minutes
         volumeBoostDefaultDb: 0,
         volumeBoostByConnection: {},
@@ -349,6 +365,14 @@ export default {
         androidAutoBrowseLimitForGrouping: {
           name: this.$strings.LabelAndroidAutoBrowseLimitForGrouping,
           message: this.$strings.LabelAndroidAutoBrowseLimitForGroupingHelp
+        },
+        carControlButtons: {
+          name: this.$strings.LabelAndroidAutoButtons,
+          message: this.$strings.LabelAndroidAutoButtonsHelp
+        },
+        nextPreviousPressAction: {
+          name: this.$strings.LabelNextPreviousPresses,
+          message: this.$strings.LabelNextPreviousPressesHelp
         }
       },
       hapticFeedbackItems: [
@@ -417,6 +441,16 @@ export default {
         {
           text: this.$strings.LabelNever,
           value: 'NEVER'
+        }
+      ],
+      jumpOrChapterItems: [
+        {
+          text: this.$strings.LabelJumpBackForward,
+          value: 'JUMP'
+        },
+        {
+          text: this.$strings.LabelPreviousNextChapter,
+          value: 'CHAPTER'
         }
       ],
       androidAutoBrowseSeriesSequenceOrderItems: [
@@ -516,6 +550,12 @@ export default {
       const item = this.streamingBackBufferItems.find((i) => i.value === this.settings.streamingBackBufferTime)
       return item?.text || `${Math.round(this.settings.streamingBackBufferTime / 60)} min`
     },
+    carControlButtonsOption() {
+      return this.jumpOrChapterItems.find((i) => i.value === this.settings.carControlButtons)?.text || ''
+    },
+    nextPreviousPressOption() {
+      return this.jumpOrChapterItems.find((i) => i.value === this.settings.nextPreviousPressAction)?.text || ''
+    },
     androidAutoBrowseSeriesSequenceOrderOption() {
       const item = this.androidAutoBrowseSeriesSequenceOrderItems.find((i) => i.value === this.settings.androidAutoBrowseSeriesSequenceOrder)
       return item?.text || 'Error'
@@ -538,6 +578,7 @@ export default {
       else if (this.moreMenuSetting === 'downloadUsingCellular') return this.downloadUsingCellularItems
       else if (this.moreMenuSetting === 'streamingUsingCellular') return this.streamingUsingCellularItems
       else if (this.moreMenuSetting === 'androidAutoBrowseSeriesSequenceOrder') return this.androidAutoBrowseSeriesSequenceOrderItems
+      else if (this.moreMenuSetting === 'carControlButtons' || this.moreMenuSetting === 'nextPreviousPressAction') return this.jumpOrChapterItems
       else if (this.moreMenuSetting === 'volumeBoost') return this.volumeBoostItems
       else if (this.moreMenuSetting === 'streamingBackBuffer') return this.streamingBackBufferItems
       else if (this.moreMenuSetting === 'jumpForward')
@@ -560,6 +601,8 @@ export default {
       if (this.moreMenuSetting === 'downloadUsingCellular') return this.settings.downloadUsingCellular
       if (this.moreMenuSetting === 'streamingUsingCellular') return this.settings.streamingUsingCellular
       if (this.moreMenuSetting === 'androidAutoBrowseSeriesSequenceOrder') return this.settings.androidAutoBrowseSeriesSequenceOrder
+      if (this.moreMenuSetting === 'carControlButtons') return this.settings.carControlButtons
+      if (this.moreMenuSetting === 'nextPreviousPressAction') return this.settings.nextPreviousPressAction
       if (this.moreMenuSetting === 'streamingBackBuffer') return this.settings.streamingBackBufferTime
       if (this.moreMenuSetting === 'shakeSensitivity') return this.settings.shakeSensitivity
       if (this.moreMenuSetting === 'volumeBoost') {
@@ -620,6 +663,14 @@ export default {
     },
     showStreamingBackBufferOptions() {
       this.moreMenuSetting = 'streamingBackBuffer'
+      this.showMoreMenuDialog = true
+    },
+    showCarControlButtonsOptions() {
+      this.moreMenuSetting = 'carControlButtons'
+      this.showMoreMenuDialog = true
+    },
+    showNextPreviousPressOptions() {
+      this.moreMenuSetting = 'nextPreviousPressAction'
       this.showMoreMenuDialog = true
     },
     showAndroidAutoBrowseSeriesSequenceOrderOptions() {
@@ -699,6 +750,12 @@ export default {
         this.saveSettings()
       } else if (this.moreMenuSetting === 'androidAutoBrowseSeriesSequenceOrder') {
         this.settings.androidAutoBrowseSeriesSequenceOrder = action
+        this.saveSettings()
+      } else if (this.moreMenuSetting === 'carControlButtons') {
+        this.settings.carControlButtons = action
+        this.saveSettings()
+      } else if (this.moreMenuSetting === 'nextPreviousPressAction') {
+        this.settings.nextPreviousPressAction = action
         this.saveSettings()
       } else if (this.moreMenuSetting === 'streamingBackBuffer') {
         this.settings.streamingBackBufferTime = action
@@ -857,6 +914,8 @@ export default {
       this.settings.androidAutoBrowseLimitForGrouping = deviceSettings.androidAutoBrowseLimitForGrouping
       this.settings.androidAutoBrowseSeriesSequenceOrder = deviceSettings.androidAutoBrowseSeriesSequenceOrder || 'ASC'
       this.settings.autoResumeAfterCarDisconnect = deviceSettings.autoResumeAfterCarDisconnect === true
+      this.settings.carControlButtons = deviceSettings.carControlButtons || 'JUMP'
+      this.settings.nextPreviousPressAction = deviceSettings.nextPreviousPressAction || 'JUMP'
       this.settings.streamingBackBufferTime = !isNaN(deviceSettings.streamingBackBufferTime) ? deviceSettings.streamingBackBufferTime : 300 // 5 minutes
       this.settings.volumeBoostDefaultDb = Number(deviceSettings.volumeBoostDefaultDb) || 0
       this.settings.volumeBoostByConnection = { ...(deviceSettings.volumeBoostByConnection || {}) }

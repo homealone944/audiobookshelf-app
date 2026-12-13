@@ -220,10 +220,10 @@ class MediaSessionCallback(var playerNotificationService:PlayerNotificationServi
             handleMediaButtonClickCount()
           }
           KeyEvent.KEYCODE_MEDIA_NEXT -> {
-            playerNotificationService.jumpForward()
+            playerNotificationService.nextPreviousPress(true)
           }
           KeyEvent.KEYCODE_MEDIA_PREVIOUS -> {
-            playerNotificationService.jumpBackward()
+            playerNotificationService.nextPreviousPress(false)
           }
           KeyEvent.KEYCODE_MEDIA_STOP -> {
             playerNotificationService.handleCarDisconnectStop()
