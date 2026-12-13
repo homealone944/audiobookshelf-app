@@ -364,16 +364,12 @@ class PlayerNotificationService : MediaBrowserServiceCompat() {
     val queueNavigator: TimelineQueueNavigator =
             object : TimelineQueueNavigator(mediaSession) {
               override fun getSupportedQueueNavigatorActions(player: Player): Long {
-                var actions = PlaybackStateCompat.ACTION_PLAY_PAUSE or
+                // No ACTION_SKIP_TO_PREVIOUS/NEXT: Android Auto always puts those beside play, which pushes
+                // the jump back/forward buttons out. Previous/next chapter are custom actions instead
+                // (setMediaSessionConnectorCustomActions); headset/Bluetooth next/previous keys still work.
+                return PlaybackStateCompat.ACTION_PLAY_PAUSE or
                         PlaybackStateCompat.ACTION_PLAY or
                         PlaybackStateCompat.ACTION_PAUSE
-                // Previous/next chapter buttons (Android Auto, Bluetooth, lock screen)
-                if (currentPlaybackSession?.chapters?.isNotEmpty() == true) {
-                  actions = actions or
-                          PlaybackStateCompat.ACTION_SKIP_TO_PREVIOUS or
-                          PlaybackStateCompat.ACTION_SKIP_TO_NEXT
-                }
-                return actions
               }
 
               override fun onSkipToPrevious(player: Player) {
@@ -947,7 +943,9 @@ class PlayerNotificationService : MediaBrowserServiceCompat() {
                     JumpForwardCustomActionProvider(),
                     ChangePlaybackSpeedCustomActionProvider() // Will be pushed to far left
             )
-    if (playbackSession.mediaPlayer != PLAYER_CAST && mediaItems.size > 1) {
+    // Previous/next buttons: by chapter when the book has chapters, else by track
+    val hasChapters = playbackSession.chapters.isNotEmpty()
+    if (hasChapters || (playbackSession.mediaPlayer != PLAYER_CAST && mediaItems.size > 1)) {
       customActionProviders.addAll(
               listOf(
                       SkipBackwardCustomActionProvider(),
