@@ -952,7 +952,8 @@ class PlayerNotificationService : MediaBrowserServiceCompat() {
     // Extra previous/next buttons: by chapter when the book has chapters (unless chapter buttons are
     // already beside play), else by track
     val chapterButtonsAsCustom = playbackSession.chapters.isNotEmpty() && !deviceSettings.carButtonsSkipChapters
-    if (chapterButtonsAsCustom || (playbackSession.mediaPlayer != PLAYER_CAST && mediaItems.size > 1)) {
+    val trackButtons = playbackSession.chapters.isEmpty() && playbackSession.mediaPlayer != PLAYER_CAST && mediaItems.size > 1
+    if (chapterButtonsAsCustom || trackButtons) {
       customActionProviders.addAll(
               listOf(
                       SkipBackwardCustomActionProvider(),

@@ -106,7 +106,7 @@
   "LabelAndroidAutoBrowseLimitForGroupingHelp": "Don't use alphabetical drawdown when there is less than this amount of items to show",
   "LabelAndroidAutoBrowseSeriesSequenceOrder": "Series books order",
   "LabelAndroidAutoButtons": "Buttons beside play",
-  "LabelAndroidAutoButtonsHelp": "The buttons on each side of play in Android Auto. The other choice is still there as extra buttons.",
+  "LabelAndroidAutoButtonsHelp": "The buttons on each side of play in Android Auto. Chapter buttons apply to books with chapters. The other choice is still there as extra buttons.",
   "LabelAskConfirmation": "Ask for confirmation",
   "LabelAuthor": "Author",
   "LabelAuthorFirstLast": "Author (First Last)",
